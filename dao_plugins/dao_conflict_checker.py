@@ -1,18 +1,26 @@
-import mobase
-
 from PyQt6.QtCore import QCoreApplication, QPoint, Qt
 from PyQt6.QtGui import QAction, QColor, QIcon
-from PyQt6.QtWidgets import( 
-    QApplication, QDialog, QDialogButtonBox, 
-    QHBoxLayout, QLineEdit, QMenu,
-    QScrollArea, QSizePolicy, QTreeWidget,
-    QTreeWidgetItem, QVBoxLayout, QWidget,
+from PyQt6.QtWidgets import (
+    QApplication,
+    QDialog,
+    QDialogButtonBox,
+    QHBoxLayout,
+    QLineEdit,
+    QMenu,
+    QScrollArea,
+    QSizePolicy,
+    QTreeWidget,
+    QTreeWidgetItem,
+    QVBoxLayout,
+    QWidget,
 )
+
+import mobase
 
 from .dao_utils import DAOUtils
 
+
 class DAOConflictChecker(mobase.IPluginTool):
-    
     #################
     ## Plugin Meta ##
     #################
@@ -23,9 +31,7 @@ class DAOConflictChecker(mobase.IPluginTool):
     GAMENAME = "dragonage"
     ICON_PATH = "plugins/dao_plugins/dao.ico"
     NAME = "DAO Conflict Checker"
-    TOOLTIP = (
-        f"Detects conflicts in Dragon Age: Origins data directory.<br>"
-    )
+    TOOLTIP = f"Detects conflicts in Dragon Age: Origins data directory.<br>"
     VERSION = "1.0.4"
     SUPPORTURL = "https://www.nexusmods.com/dragonage/mods/6725"
 
@@ -42,7 +48,7 @@ class DAOConflictChecker(mobase.IPluginTool):
 
     def author(self) -> str:
         return self.AUTHOR
-    
+
     def description(self) -> str:
         return self.tr(self.DESCRIPTION)
 
@@ -55,26 +61,26 @@ class DAOConflictChecker(mobase.IPluginTool):
 
     def displayName(self) -> str:
         return self.tr(self.DISPLAYNAME)
-         
+
     def gameName(self) -> str:
         return self.GAMENAME
-       
+
     def icon(self) -> QIcon:
         game = self._organizer.managedGame()
         if not game.gameShortName() == self.gameName():
             return QIcon()
         return QIcon(self.ICON_PATH)
-    
+
     def isActive(self) -> bool:
         game = self._organizer.managedGame()
         return game.gameShortName() == self.gameName()
 
     def name(self) -> str:
         return self.NAME
-    
+
     # Get main MO2 window (not used) #
     def setParentWidget(self, parent: QWidget):
-        self._parent_widget = parent  
+        self._parent_widget = parent
 
     def settings(self) -> list[mobase.PluginSetting]:
         return [
@@ -103,12 +109,12 @@ class DAOConflictChecker(mobase.IPluginTool):
                     f"Default (False) will show conflicts among all relevant data files.<br>"
                 ),
                 False,
-            ),            
+            ),
         ]
-        
+
     def tooltip(self) -> str:
         return self.tr(self.TOOLTIP)
-    
+
     def tr(self, string: str) -> str:
         return QCoreApplication.translate(self.name(), string)
 
@@ -130,14 +136,16 @@ class DAOConflictChecker(mobase.IPluginTool):
         game = self._organizer.managedGame()
         game_dir = game.gameDirectory().absolutePath()
         return game_dir
-    
+
     def _get_setting(self, key: str) -> mobase.MoVariant:
         return self._organizer.pluginSetting(self.name(), key)
-       
+
     def _set_setting(self, key: str, value: mobase.MoVariant):
         self._organizer.setPluginSetting(self.name(), key, value)
 
-    def _handle_plugin_setting_changed(self, plugin: str, setting: str, old: mobase.MoVariant, new: mobase.MoVariant):
+    def _handle_plugin_setting_changed(
+        self, plugin: str, setting: str, old: mobase.MoVariant, new: mobase.MoVariant
+    ):
         """Event Handler for onPluginSettingChanged"""
         if self.name() != plugin or old == new:
             return
@@ -164,7 +172,7 @@ class DAOConflictChecker(mobase.IPluginTool):
     ## Main runners for dao_conflict_checker ##
     ###########################################
     def _run_plugin_tool(self):
-        """"Main plugin workflow"""
+        """ "Main plugin workflow"""
         # Init dao_utils for logging
         DAOUtils.setup_utils(self._organizer, self.name())
 
@@ -173,8 +181,8 @@ class DAOConflictChecker(mobase.IPluginTool):
         self._conflict_dialog = QDialog()
         self._conflict_dialog.finished.connect(self._on_dialog_finished)
         self._show_conflicts(self._conflict_dialog)
-        #self._conflict_dialog.show()
-    
+        # self._conflict_dialog.show()
+
     def _on_dialog_finished(self, result: int):
         """Handle dialog finished event"""
         self._clear_filters()
@@ -182,7 +190,7 @@ class DAOConflictChecker(mobase.IPluginTool):
 
     def _show_conflicts(self, dialog: QDialog):
         """Display the UI showing any detected file conflicts"""
-        # Main Dialog box       
+        # Main Dialog box
         dialog.setWindowTitle(self.displayName())
         dialog.setMinimumSize(720, 405)
         layout = QVBoxLayout(dialog)
@@ -209,7 +217,7 @@ class DAOConflictChecker(mobase.IPluginTool):
         self._filter_path.textChanged.connect(self._apply_filters)
         filter_row.addWidget(self._filter_path)
 
-        layout.addLayout(filter_row)        
+        layout.addLayout(filter_row)
 
         # QTreeWidget
         self._tree = QTreeWidget()
@@ -220,13 +228,13 @@ class DAOConflictChecker(mobase.IPluginTool):
         tree.setUniformRowHeights(False)
 
         self._fill_conflict_tree()
-    
+
         header = tree.header()
         if header is not None:
             header.setMinimumSectionSize(240)
             for index in (0, 1, 2):
                 header.setSectionResizeMode(index, header.ResizeMode.Interactive)
-                
+
         tree.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         tree.customContextMenuRequested.connect(self._set_context_menu)
 
@@ -247,7 +255,9 @@ class DAOConflictChecker(mobase.IPluginTool):
 
         # Make it a separate window (de-coupled)
         dialog.setWindowModality(Qt.WindowModality.NonModal)
-        dialog.setWindowFlags(dialog.windowFlags() | Qt.WindowType.WindowMinMaxButtonsHint)
+        dialog.setWindowFlags(
+            dialog.windowFlags() | Qt.WindowType.WindowMinMaxButtonsHint
+        )
         dialog.show()
 
     def _get_conflict_root(self) -> str:
@@ -273,7 +283,7 @@ class DAOConflictChecker(mobase.IPluginTool):
             header = f"{file} - x{len(paths)}"
             parent = QTreeWidgetItem([header])
             parent.setFirstColumnSpanned(True)
-                        
+
             for i, path in enumerate(paths):
                 symbol = "+" if i == len(paths) - 1 else "-"
                 if path.find(".erf") < 0:
@@ -282,7 +292,9 @@ class DAOConflictChecker(mobase.IPluginTool):
                 else:
                     res_path, file = path.rsplit(" -> ", 1)
                     erf = f" -> {file}" if bool(show_full_paths) else ""
-                full_path = self._organizer.resolvePath(f"{conflict_root}{res_path}").casefold()
+                full_path = self._organizer.resolvePath(
+                    f"{conflict_root}{res_path}"
+                ).casefold()
                 mod_name = self._get_mod_name(full_path)
                 path = full_path if bool(show_full_paths) else path
                 child = QTreeWidgetItem(["", f"{mod_name}", f"{symbol} {path}{erf}"])
@@ -297,7 +309,7 @@ class DAOConflictChecker(mobase.IPluginTool):
 
     _ignore_dirs = ("characters", "bin_ship", "docs", "logs", "settings")
 
-    _ignore_files = ("manifest.xml")
+    _ignore_files = "manifest.xml"
 
     def _scan_conflict_dir(self) -> dict[str, list[str]]:
         """Scans conflict dir for paths by filename"""
@@ -310,7 +322,9 @@ class DAOConflictChecker(mobase.IPluginTool):
             conflict_tree = vfs_tree
             conflict_root = ""
         else:
-            conflict_tree = vfs_tree.find(conflict_root, mobase.IFileTree.FileTypes.DIRECTORY)
+            conflict_tree = vfs_tree.find(
+                conflict_root, mobase.IFileTree.FileTypes.DIRECTORY
+            )
             conflict_root = f"{conflict_root}/"
         if not isinstance(conflict_tree, mobase.IFileTree):
             return {}
@@ -318,11 +332,13 @@ class DAOConflictChecker(mobase.IPluginTool):
         for entry in DAOUtils.walk_tree_dao(conflict_tree):
             if entry.isDir():
                 continue
-            base = entry.path().split('\\')[0]
+            base = entry.path().split("\\")[0]
             if isRoot and base.casefold() in self._ignore_dirs:
                 continue
-            rel_path = entry.pathFrom(conflict_tree, '/').casefold()
-            full_path = self._organizer.resolvePath(f"{conflict_root}{rel_path}").casefold()
+            rel_path = entry.pathFrom(conflict_tree, "/").casefold()
+            full_path = self._organizer.resolvePath(
+                f"{conflict_root}{rel_path}"
+            ).casefold()
             mod_name = self._get_mod_name(full_path)
             if mod_name in self._ignore_mods:
                 continue
@@ -337,7 +353,7 @@ class DAOConflictChecker(mobase.IPluginTool):
                 path = f"{rel_path } -> {name}"
                 file_dict.setdefault(name, []).append(path)
         return dict(sorted(file_dict.items()))
-    
+
     def _get_mod_name(self, file_path: str) -> str:
         """Get the mod name for the current file"""
         mods_path = self._organizer.modsPath()
@@ -345,7 +361,7 @@ class DAOConflictChecker(mobase.IPluginTool):
         if rel_path in (file_path, None):
             mod_name = "<Unmanaged>"
         else:
-            mod_name = rel_path.split('\\')[0]
+            mod_name = rel_path.split("\\")[0]
         return mod_name
 
     def _set_context_menu(self, point: QPoint):
@@ -354,11 +370,21 @@ class DAOConflictChecker(mobase.IPluginTool):
         collapse_action = QAction("Collapse All")
         copy_action = QAction("Copy Path")
         expand_action = QAction("Expand All")
-        ignore_action = QAction("Ignore Mod")        
+        ignore_action = QAction("Ignore Mod")
         refresh_action = QAction("Refresh")
         paths_action = QAction("Toggle Full Paths")
         ovrd_action = QAction("Toggle Override Only")
-        menu.addActions([collapse_action, copy_action, expand_action, ignore_action, refresh_action, paths_action, ovrd_action])
+        menu.addActions(
+            [
+                collapse_action,
+                copy_action,
+                expand_action,
+                ignore_action,
+                refresh_action,
+                paths_action,
+                ovrd_action,
+            ]
+        )
         action = menu.exec(self._tree.mapToGlobal(point))
         if action == copy_action:
             item = self._tree.itemAt(point)
@@ -386,14 +412,14 @@ class DAOConflictChecker(mobase.IPluginTool):
             self._tree.collapseAll()
         elif action == refresh_action:
             self._clear_filters()
-            self._clear_mod_ignore_list()           
+            self._clear_mod_ignore_list()
             self._fill_conflict_tree()
         elif action == paths_action:
             full_path = self._get_setting("show_full_paths")
-            self._set_setting("show_full_paths", not bool(full_path)) 
+            self._set_setting("show_full_paths", not bool(full_path))
         elif action == ovrd_action:
             ovrd_only = self._get_setting("override_only")
-            self._set_setting("override_only", not bool(ovrd_only)) 
+            self._set_setting("override_only", not bool(ovrd_only))
 
     def _set_font_size(self):
         """Set the display font size"""
@@ -423,9 +449,21 @@ class DAOConflictChecker(mobase.IPluginTool):
         if not hasattr(self, "_tree"):
             return
 
-        file_q = self._filter_file.text().strip().casefold() if hasattr(self, "_filter_file") else ""
-        mod_q = self._filter_mod.text().strip().casefold() if hasattr(self, "_filter_mod") else ""
-        path_q = self._filter_path.text().strip().casefold() if hasattr(self, "_filter_path") else ""
+        file_q = (
+            self._filter_file.text().strip().casefold()
+            if hasattr(self, "_filter_file")
+            else ""
+        )
+        mod_q = (
+            self._filter_mod.text().strip().casefold()
+            if hasattr(self, "_filter_mod")
+            else ""
+        )
+        path_q = (
+            self._filter_path.text().strip().casefold()
+            if hasattr(self, "_filter_path")
+            else ""
+        )
 
         tree = self._tree
 
@@ -433,14 +471,14 @@ class DAOConflictChecker(mobase.IPluginTool):
             parent = tree.topLevelItem(i)
             if parent is None:
                 continue
-            
+
             # Do any groups have matching value?
             group_matches = False
             for j in range(parent.childCount()):
                 child = parent.child(j)
                 if child is None:
                     continue
-                
+
                 file_val = parent.text(0).casefold()
                 mod_val = child.text(1).casefold()
                 path_val = child.text(2).casefold()
@@ -456,14 +494,14 @@ class DAOConflictChecker(mobase.IPluginTool):
                 if match:
                     group_matches = True
                     break
-            
+
             # If so hide other groups
             bool_hide = not (group_matches or (not file_q and not mod_q and not path_q))
             parent.setHidden(bool_hide)
             for j in range(parent.childCount()):
                 child = parent.child(j)
                 if child is None:
-                    continue              
+                    continue
                 child.setHidden(bool_hide)
 
-        tree.expandAll()     
+        tree.expandAll()

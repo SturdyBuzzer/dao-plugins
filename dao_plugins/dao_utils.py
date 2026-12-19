@@ -1,22 +1,23 @@
 import hashlib
-import mobase
 import os
 import re
 import shutil
 import struct
 import xml.dom.minidom
 import zipfile
-
-from PyQt6.QtCore import qInfo, Qt, QProcess, QEventLoop
-from PyQt6.QtWidgets import QMessageBox, QProgressDialog, QApplication
 from typing import Iterable
 from xml.etree import ElementTree as ET
+
+from PyQt6.QtCore import QEventLoop, QProcess, Qt, qInfo
+from PyQt6.QtWidgets import QApplication, QMessageBox, QProgressDialog
+
+import mobase
+
 
 ####################
 ### Helper Utils ###
 ####################
 class DAOUtils:
-
     DAO_7ZA_PATH = r"plugins\basic_games\games\dao_game\\7za\\7za.exe"
 
     @staticmethod
@@ -29,16 +30,17 @@ class DAOUtils:
     ###################
 
     @staticmethod
-    def log_message(message:str):
+    def log_message(message: str):
         if DAOUtils._organizer.pluginSetting(
             DAOUtils._plugin_name,
             "enable_logging",
-        ): qInfo(f"[DAO] {message}")
+        ):
+            qInfo(f"[DAO] {message}")
 
     ####################
     ## Filetree Utils ##
-    ####################    
-    @staticmethod 
+    ####################
+    @staticmethod
     def search_filetree(filetree: mobase.IFileTree, filename: str) -> list[str]:
         """Returns path of any files matching the filename."""
         result: list[str] = []
@@ -51,7 +53,7 @@ class DAOUtils:
             result.append(file_path)
         return result
 
-    @staticmethod 
+    @staticmethod
     def trim_branch(filetree: mobase.IFileTree) -> None:
         """Recursively trims empty IFileTree branch from top down"""
         if filetree.__len__():
@@ -65,9 +67,7 @@ class DAOUtils:
     def walk_tree_dao(filetree: mobase.IFileTree) -> Iterable[mobase.FileTreeEntry]:
         """Walk IFileTree in DAO-like order"""
         entries = list(filetree)
-        entries.sort(
-            key=lambda e: DAOUtils.natural_sort_key(e.name().casefold())
-        )
+        entries.sort(key=lambda e: DAOUtils.natural_sort_key(e.name().casefold()))
         # Loose files first
         for entry in entries:
             yield entry
@@ -78,10 +78,10 @@ class DAOUtils:
 
     ###############
     ## OS Utils ##
-    ###############  
-    @staticmethod 
+    ###############
+    @staticmethod
     def copy_file(src: str, dst: str) -> bool:
-        """"Copy src file to dst."""
+        """ "Copy src file to dst."""
         dir = os.path.dirname(dst)
         if not DAOUtils.make_dirs(dir):
             return False
@@ -89,12 +89,12 @@ class DAOUtils:
             src = DAOUtils.long_path(src) or src
             dst = DAOUtils.long_path(dst) or dst
             shutil.copy2(src, dst)
-            return True 
+            return True
         except Exception as e:
-            DAOUtils.log_message(f"Failed to copy file {src} to {dst}: {e}.")    
+            DAOUtils.log_message(f"Failed to copy file {src} to {dst}: {e}.")
             return False
-    
-    @staticmethod 
+
+    @staticmethod
     def create_backup(src: str) -> bool:
         if not DAOUtils.file_exists(src):
             DAOUtils.log_message(f"Failed to create backup. File not found {src}")
@@ -104,13 +104,15 @@ class DAOUtils:
 
     @staticmethod
     def create_link(target: str, link: str, force: bool) -> bool:
-        """"Link src file to dst."""
+        """ "Link src file to dst."""
         try:
             if os.path.lexists(link):
                 if force:
                     os.remove(link)
                 else:
-                    DAOUtils.log_message(f"Failed to create link at {link}: File exists.")
+                    DAOUtils.log_message(
+                        f"Failed to create link at {link}: File exists."
+                    )
                     return False
             try:
                 os.symlink(target, link)
@@ -138,7 +140,9 @@ class DAOUtils:
 
             total = len(file_list)
 
-            progress = QProgressDialog(f"Creating {os.path.basename(dst)}", None, 0, total)
+            progress = QProgressDialog(
+                f"Creating {os.path.basename(dst)}", None, 0, total
+            )
             progress.setWindowModality(Qt.WindowModality.ApplicationModal)
             progress.setAutoClose(True)
             progress.setMinimumDuration(250)
@@ -158,9 +162,9 @@ class DAOUtils:
             DAOUtils.log_message(f"Failed to create archive {dst} from {src}: {e}.")
             return False
 
-        return DAOUtils.remove_dir(src) if delete else True 
-    
-    @staticmethod 
+        return DAOUtils.remove_dir(src) if delete else True
+
+    @staticmethod
     def extract_archive(src: str, dst: str, delete: bool = True) -> bool:
         """Extract archive at src to dst. Optionally delete the original archive."""
         if not DAOUtils.make_dirs(dst):
@@ -169,9 +173,9 @@ class DAOUtils:
             DAOUtils.log_message(f"Trying with 7za.exe...")
             if not DAOUtils.extract_archive_7z(src, dst):
                 return False
-        return DAOUtils.remove_file(src) if delete else True    
+        return DAOUtils.remove_file(src) if delete else True
 
-    @staticmethod 
+    @staticmethod
     def extract_archive_zip(src: str, dst: str) -> bool:
         """Extract zip archive at src to dst."""
         try:
@@ -179,7 +183,9 @@ class DAOUtils:
                 members = zip_ref.infolist()
                 total = len(members)
 
-                progress = QProgressDialog(f"Extracting {os.path.basename(src)}", None, 0, total)
+                progress = QProgressDialog(
+                    f"Extracting {os.path.basename(src)}", None, 0, total
+                )
                 progress.setWindowModality(Qt.WindowModality.ApplicationModal)
                 progress.setAutoClose(True)
                 progress.setMinimumDuration(250)
@@ -192,24 +198,32 @@ class DAOUtils:
             DAOUtils.log_message(f"Failed to extract archive {src} to {dst}: {e}.")
             return False
         return True
-    
+
     @staticmethod
     def extract_archive_7z(src: str, dst: str) -> bool:
         """Extract 7z archive at src to dst."""
         sevenza = DAOUtils.DAO_7ZA_PATH
         if not DAOUtils.file_exists(sevenza):
-            DAOUtils.log_message(f"Failed to extract archive {src}: 7za.exe not found at {sevenza}")
+            DAOUtils.log_message(
+                f"Failed to extract archive {src}: 7za.exe not found at {sevenza}"
+            )
             return False
 
         try:
             args = [
-                "x", "-y",
-                "-bb0", "-bso0", "-bsp0", "-bd",
+                "x",
+                "-y",
+                "-bb0",
+                "-bso0",
+                "-bsp0",
+                "-bd",
                 f"-o{dst}",
                 src,
             ]
 
-            progress = QProgressDialog(f"Extracting {os.path.basename(src)}", None, 0, 0)
+            progress = QProgressDialog(
+                f"Extracting {os.path.basename(src)}", None, 0, 0
+            )
             progress.setWindowModality(Qt.WindowModality.ApplicationModal)
             progress.setAutoClose(False)
             progress.setMinimumDuration(250)
@@ -220,10 +234,12 @@ class DAOUtils:
             proc.setProcessChannelMode(QProcess.ProcessChannelMode.SeparateChannels)
 
             stderr_buf: list[str] = []
+
             def _read_stderr():
                 stderr_buf.append(
                     proc.readAllStandardError().data().decode("utf-8", "replace")
                 )
+
             proc.readyReadStandardError.connect(_read_stderr)
 
             loop = QEventLoop()
@@ -247,7 +263,10 @@ class DAOUtils:
             progress.close()
             QApplication.processEvents()
 
-            if proc.exitStatus() != QProcess.ExitStatus.NormalExit or proc.exitCode() != 0:
+            if (
+                proc.exitStatus() != QProcess.ExitStatus.NormalExit
+                or proc.exitCode() != 0
+            ):
                 DAOUtils.log_message(
                     f"7za extraction failed (code={proc.exitCode()}) for {src}\n"
                     f"Stderr:\n{''.join(stderr_buf)}"
@@ -266,8 +285,8 @@ class DAOUtils:
         if os.path.exists(file_path):
             return os.path.isfile(file_path)
         return False
-    
-    @staticmethod 
+
+    @staticmethod
     def get_info(path: str) -> list[str]:
         if "." in path:
             base, ext = path, ""
@@ -284,11 +303,13 @@ class DAOUtils:
         except ValueError:
             return path
         except Exception as e:
-            DAOUtils.log_message(f"Failed to get relative path for {path} from {base}: {e}")
+            DAOUtils.log_message(
+                f"Failed to get relative path for {path} from {base}: {e}"
+            )
 
-    @staticmethod 
+    @staticmethod
     def list_files(path: str) -> set[str]:
-        """"List all files in a directory"""
+        """ "List all files in a directory"""
         file_list: set[str] = set()
         if not os.path.isdir(path):
             return file_list
@@ -299,7 +320,7 @@ class DAOUtils:
                     continue
                 file_path = DAOUtils.os_path(rel_path, file)
                 file_list.add(file_path)
-        return file_list    
+        return file_list
 
     @staticmethod
     def long_path(path: str) -> str | None:
@@ -312,9 +333,9 @@ class DAOUtils:
             DAOUtils.log_message(f"Failed to convert long path: {path}: {e}.")
             return None
 
-    @staticmethod 
+    @staticmethod
     def make_dirs(path: str) -> bool:
-        """"Create dir at specified path."""
+        """ "Create dir at specified path."""
         try:
             os.makedirs(path, exist_ok=True)
             return True
@@ -322,9 +343,9 @@ class DAOUtils:
             DAOUtils.log_message(f"Failed to create dirs {path}: {e}.")
             return False
 
-    @staticmethod 
+    @staticmethod
     def move_file(src: str, dst: str) -> bool:
-        """"Move src file to dst."""
+        """ "Move src file to dst."""
         try:
             src = DAOUtils.long_path(src) or src
             dst = DAOUtils.long_path(dst) or dst
@@ -333,27 +354,29 @@ class DAOUtils:
         except Exception as e:
             DAOUtils.log_message(f"Failed to move file {src} to {dst}: {e}.")
             return False
-           
-    @staticmethod 
+
+    @staticmethod
     def move_file_overwrite(src: str, dst: str) -> bool:
-        """"Move src file to dst, with overwrite."""
+        """ "Move src file to dst, with overwrite."""
         if not DAOUtils.remove_file(dst):
             return False
         return DAOUtils.move_file(src, dst)
 
-    @staticmethod    
+    @staticmethod
     def move_file_overwrite_dirs(src: str, dst: str) -> bool:
-        """"Move src file to dst, with overwrite. Create dirs where necessary."""
+        """ "Move src file to dst, with overwrite. Create dirs where necessary."""
         path = os.path.dirname(dst)
         if not DAOUtils.make_dirs(path):
             return False
         return DAOUtils.move_file_overwrite(src, dst)
-        
-    @staticmethod  
+
+    @staticmethod
     def merge_dirs(src_dir: str, dst_dir: str) -> bool:
         """Move all files from src dir to dst dir recursively."""
         if not os.path.isdir(src_dir):
-            DAOUtils.log_message(f"Failed to merge with {dst_dir} - Directory not found: {src_dir}.")
+            DAOUtils.log_message(
+                f"Failed to merge with {dst_dir} - Directory not found: {src_dir}."
+            )
             return False
         for root, _, files in os.walk(src_dir):
             for file in files:
@@ -364,15 +387,17 @@ class DAOUtils:
                 dst = DAOUtils.os_path(dst_dir, rel_path, file)
                 if DAOUtils.move_file_overwrite_dirs(src, dst):
                     continue
-                DAOUtils.log_message(f"Failed to merge files from {src_dir} to {dst_dir}.")
+                DAOUtils.log_message(
+                    f"Failed to merge files from {src_dir} to {dst_dir}."
+                )
                 return False
         return DAOUtils.remove_dir(src_dir)
-    
+
     @staticmethod
     def natural_sort_key(s: str):
         """Windows-like natural sort key."""
-        out: list[tuple[int, str|int]] = []
-        split_re = re.compile(r'(\d+)')
+        out: list[tuple[int, str | int]] = []
+        split_re = re.compile(r"(\d+)")
         for t in split_re.split(s):
             if not t:
                 continue
@@ -381,20 +406,20 @@ class DAOUtils:
             else:
                 out.append((1, t.casefold()))
         return out
-    
-    @staticmethod 
+
+    @staticmethod
     def os_path(*parts: str) -> str:
         """Return clean os path."""
         path = os.path.join(*parts)
         return os.path.normpath(path)
-    
-    @staticmethod 
+
+    @staticmethod
     def os_path_casefold(*parts: str) -> str:
         """Return clean os path, lower case."""
         path = DAOUtils.os_path(*parts)
         return path.casefold()
-    
-    @staticmethod 
+
+    @staticmethod
     def read_file(file_path: str) -> str:
         """Read file to string"""
         try:
@@ -404,8 +429,8 @@ class DAOUtils:
         except Exception as e:
             DAOUtils.log_message(f"Failed to read file {file_path}: {e}")
             return ""
-    
-    @staticmethod 
+
+    @staticmethod
     def remove_file(file_path: str) -> bool:
         """Remove file at path."""
         if not DAOUtils.file_exists(file_path):
@@ -417,7 +442,7 @@ class DAOUtils:
             DAOUtils.log_message(f"Failed to remove file {file_path}: {e}.")
             return False
 
-    @staticmethod 
+    @staticmethod
     def remove_dir(dir_path: str) -> bool:
         """Remove dir at path recursively."""
         if not os.path.isdir(dir_path):
@@ -430,7 +455,7 @@ class DAOUtils:
             DAOUtils.log_message(f"Failed to remove dir {dir_path}: {e}")
             return False
 
-    @staticmethod 
+    @staticmethod
     def remove_empty_subdirs(dir_path: str) -> bool:
         """Remove all empty subdirectories under dir_path, recursively."""
         if not os.path.isdir(dir_path):
@@ -450,7 +475,7 @@ class DAOUtils:
 
     @staticmethod
     def remove_link(link: str, force: bool) -> bool:
-        """"Remove link."""
+        """ "Remove link."""
         try:
             try:
                 os.unlink(link)
@@ -460,21 +485,23 @@ class DAOUtils:
                     os.remove(link)
                     DAOUtils.log_message(f"Force-removed hard-link {link}.")
                 else:
-                    DAOUtils.log_message(f"Failed to remove link {link}: Not a valid symlink!")
+                    DAOUtils.log_message(
+                        f"Failed to remove link {link}: Not a valid symlink!"
+                    )
                     return False
         except Exception as e:
             DAOUtils.log_message(f"Failed to remove link {link}: {e}.")
             return False
         return True
 
-    @staticmethod 
+    @staticmethod
     def restore_backup(dst: str) -> bool:
         src = f"{dst}.mohidden"
         if not DAOUtils.file_exists(src):
             return False
         return DAOUtils.move_file_overwrite(src, dst)
-    
-    @staticmethod 
+
+    @staticmethod
     def search_dir(dir_name: str, filename: str) -> list[str]:
         """Search dir for files and return list of paths"""
         result: list[str] = []
@@ -488,21 +515,21 @@ class DAOUtils:
                 file_path = DAOUtils.os_path(dir_name, rel_path, file)
                 result.append(file_path)
         return result
-      
-    @staticmethod 
+
+    @staticmethod
     def touch_file(path: str) -> bool:
-        """"Create file at path."""
+        """ "Create file at path."""
         dir = os.path.dirname(path)
         if not DAOUtils.make_dirs(dir):
             return False
         try:
-            open(path, 'a').close()
+            open(path, "a").close()
             return True
         except Exception as e:
             DAOUtils.log_message(f"Failed to create file {path}: {e}.")
             return False
-    
-    @staticmethod 
+
+    @staticmethod
     def write_file_bytes(file_path: str, file_content: bytes) -> bool:
         """Write bytes to file"""
         if not DAOUtils.touch_file(file_path):
@@ -513,36 +540,37 @@ class DAOUtils:
             return True
         except Exception as e:
             DAOUtils.log_message(f"Failed to write to file {file_path}: {e}")
-            return False        
-    
-    
+            return False
+
     ###############
     ## XML Utils ##
     ###############
-    @staticmethod 
+    @staticmethod
     def format_xml_file(xml_path: str) -> bool:
         """Rewrite XML file with formatted content."""
         xml_text = DAOUtils.read_file(xml_path)
-        
+
         pretty_text = DAOUtils.pretty_format_xml(xml_text, "  ")
         if not pretty_text:
             return False
 
         return DAOUtils.write_file_bytes(xml_path, pretty_text)
-       
-    @staticmethod 
+
+    @staticmethod
     def pretty_format_xml(xml_text: str, xml_indent: str = "  ") -> bytes:
         """Formats XML content with consistent indentation."""
         # Reduce white space between tags
         razed_text = re.sub(r">\s+<", "><", xml_text.strip())
         try:
-             # Parse to doc and pretty format
+            # Parse to doc and pretty format
             razed_doc = xml.dom.minidom.parseString(razed_text)
-            pretty_bytes = razed_doc.toprettyxml(indent=xml_indent, encoding='utf-8', standalone=True)
+            pretty_bytes = razed_doc.toprettyxml(
+                indent=xml_indent, encoding="utf-8", standalone=True
+            )
             return pretty_bytes
         except Exception as e:
             DAOUtils.log_message(f"Failed to parse xml: {e}")
-            return "".encode('utf-8')
+            return "".encode("utf-8")
 
     @staticmethod
     def overwrite_element(old_elem: ET.Element, new_elem: ET.Element) -> bool:
@@ -563,7 +591,7 @@ class DAOUtils:
 
         return True
 
-    @staticmethod 
+    @staticmethod
     def read_file_xml(file_path: str) -> ET.Element | None:
         """Read xml file to ET element"""
         try:
@@ -593,10 +621,12 @@ class DAOUtils:
                 file_type = DAOUtils.decode_bytes(hdr1[0:8], "utf-16le")
                 version = DAOUtils.decode_bytes(hdr1[8:16], "utf-16le")
                 if file_type != "ERF " or version not in ("V2.0", "V2.2"):
-                    DAOUtils.log_message(f"ERF version not supported {file_type} {version}")
+                    DAOUtils.log_message(
+                        f"ERF version not supported {file_type} {version}"
+                    )
                     f.close()
                     return file_list
-                # Header2 16-32 
+                # Header2 16-32
                 hdr2 = f.read(16)
                 file_count, _, _, _ = struct.unpack("<4I", hdr2)
                 # File List
@@ -610,8 +640,8 @@ class DAOUtils:
         except Exception as e:
             DAOUtils.log_message(f"Failed to read ERF file {file_path}: {e}")
         file_list.sort(key=DAOUtils.natural_sort_key)
-        return file_list 
-    
+        return file_list
+
     @staticmethod
     def show_message_box(
         header: str,
@@ -620,7 +650,7 @@ class DAOUtils:
         link_name: str = "",
         cancel: bool = False,
         warning: bool = False,
-        ) -> bool:
+    ) -> bool:
         """Generic message box with hyperlink option."""
         if isinstance(message, (list, tuple)):
             message_text = "<br>".join(message)
@@ -639,12 +669,13 @@ class DAOUtils:
         box.setIcon(icon)
         box.setStandardButtons(
             QMessageBox.StandardButton.Ok | QMessageBox.StandardButton.Cancel
-            if cancel else QMessageBox.StandardButton.Ok
+            if cancel
+            else QMessageBox.StandardButton.Ok
         )
         box.setTextInteractionFlags(Qt.TextInteractionFlag.TextBrowserInteraction)
         result = box.exec()
         return result == QMessageBox.StandardButton.Ok
-    
+
     @staticmethod
     def validate_checksum(target_path: str, checksum: str) -> bool:
         """Uses file checksum to validate file"""
