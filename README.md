@@ -184,21 +184,79 @@
 
 ## 🧪 Developer Setup
 
-<pre><code># Prerequisites
-# - Mod Organizer 2.5.2+ (https://github.com/ModOrganizer2/modorganizer/releases)
-# - Python 3.12.3+ (https://www.python.org/downloads/release/python-3123/)
+### Prerequisites
 
-# Clone this repo into your MO2 installation's "plugins" folder
+* [Git](https://git-scm.com/downloads)
+* [Mod Organizer 2](https://github.com/ModOrganizer2/modorganizer/releases) 2.5.2+ (extracted, with a portable instance created)
+* [Python](https://www.python.org/downloads/) 3.12+ (MO2 bundles 3.12, so 3.12 is recommended)
+* [pipx](https://pipx.pypa.io/) and [Poetry](https://python-poetry.org/) 2.x
 
-# Enable and configure poetry (only once)
+> The `.venv` is only used for editing, linting and type-checking (`mobase` and `PyQt6` stubs).
+> At runtime, MO2 uses its own bundled Python.
+
+### 1. Install Python, pipx and Poetry (once per machine)
+
+```powershell
+winget install Python.Python.3.12
+pip install --user pipx
+python -m pipx ensurepath
+```
+
+**Close and reopen VSCode / your terminal** (a new tab is not enough) so the updated `PATH` is picked up, then:
+
+```powershell
+pipx install poetry
 poetry --version
-poetry config virtualenvs.in-project true
-poetry install
+```
 
-# Open the repo in VSCode
-# Select the correct interpreter:
-# Ctrl+Shift+P → "Python: Select Interpreter" → Choose ".venv/Scripts/python.exe"
-</code></pre>
+> If several Python versions are installed, add `--python <path-to-python3.12>` to `pipx install`
+> (e.g. `--python (py -3.12 -c "import sys;print(sys.executable)")` in PowerShell).
+
+### 2. Clone the repo into MO2's `plugins` folder
+
+The `plugins` folder is never empty, so `git clone` into it will fail. Initialise the repo in place instead.
+The `.gitignore` is a whitelist, so MO2's own plugin files stay untracked.
+
+```powershell
+cd <MO2 install>\plugins
+git init
+git remote add origin https://github.com/SturdyBuzzer/dao-plugins.git
+git fetch origin
+git checkout -t origin/main
+```
+
+### 3. Create the virtual environment
+
+From the repo root (`<MO2 install>\plugins`):
+
+```powershell
+poetry config virtualenvs.in-project true --local
+poetry env use 3.12
+poetry install
+```
+
+This creates `.venv` inside the repo and installs the runtime and dev dependencies from `pyproject.toml`.
+
+### 4. Select the interpreter in VSCode
+
+1. Open the repo folder in VSCode.
+2. `Ctrl+Shift+P` → **Python: Select Interpreter** → choose `.venv\Scripts\python.exe`.
+
+### 5. Format and lint
+
+```powershell
+poetry run poe format   # ruff import sorting + formatting
+poetry run poe lint     # ruff, ruff format --check, pyright (strict)
+```
+
+### Building a release zip
+
+```powershell
+cd dao_tools
+.\DEPLOY.BAT
+```
+
+The archive is written to `dao_release\`. The GitHub Actions workflow does the same on every push to `main`.
 
 ---
 
