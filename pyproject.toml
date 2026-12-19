@@ -34,6 +34,11 @@ lint.ignore_fail = "return_non_zero"
 
 [tool.ruff]
 target-version = "py312"
+include = [
+    "dao_plugins/**/*.py",
+    "basic_games/games/dao_game/**/*.py",
+    "basic_games/games/game_dao.py",
+]
 
 [tool.ruff.lint]
 extend-select = ["B", "Q", "I"]
@@ -45,6 +50,11 @@ extend-immutable-calls = ["PyQt6.QtCore.QModelIndex"]
 known-first-party = ["mobase"]
 
 [tool.pyright]
+include = [
+    "dao_plugins",
+    "basic_games/games/dao_game",
+    "basic_games/games/game_dao.py",
+]
 exclude = ["lib", "**/.*", "venv"]
 typeCheckingMode = "strict"
 reportMissingTypeStubs = true

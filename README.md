@@ -249,6 +249,8 @@ poetry run poe format   # ruff import sorting + formatting
 poetry run poe lint     # ruff, ruff format --check, pyright (strict)
 ```
 
+Ruff and Pyright are scoped in `pyproject.toml` to this project's own code (`dao_plugins`, `basic_games\games\dao_game` and `basic_games\games\game_dao.py`), so MO2's bundled and vendored files are left alone.
+
 ### Building a release zip
 
 ```powershell
